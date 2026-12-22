@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="it" class="lock" data-chi="andrea">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Da stappare</title>
+<meta name="claude:search" content="Un biglietto di auguri di Natale interattivo, in stile manifesto illustrato italiano. Si gira il cavatappi, si tira il tappo e il vino rosso riempie lo schermo facendo comparire il messaggio. Poi si scioglie il fiocco di un cesto, si abbinano formaggi e vini e si brinda con sei bicchieri, uno per ogni persona che firma.">
+<meta name="robots" content="noindex">
+<style>
+/* manifesto litografico: campi piatti di colore, un oggetto enorme per schermata */
+@font-face{font-family:Limelight;src:url(fonts/limelight.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Josefin Sans";src:url(fonts/josefin-sans.woff2) format("woff2");font-weight:100 700;font-display:swap}
+:root{color-scheme:light;--bg:#f5c23e;--ink:#6a0d2e;--liq:#6a0d2e;--liq2:#a02a54;--bk:#a9d3de;--bki:#6a0d2e;--line:#7fb2c1;--paper:#fff3d6;--red:#d8342b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 20px/1.45 "Josefin Sans",Futura,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.lock,.lock body{overflow:hidden;height:100%}
+.lock .after,.hide{display:none}
+h1,h2{font-family:Limelight,"Josefin Sans",serif;font-weight:400;line-height:1;margin:0;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+button{font:600 19px/1 "Josefin Sans",Futura,sans-serif;color:inherit;cursor:pointer}
+.go{min-height:52px;padding:18px 28px 14px;border:0;border-radius:99px}
+.txt{background:none;border:0;min-height:44px;text-decoration:underline;text-underline-offset:5px;font-weight:400}
+[role=button]:focus{outline:none}
+:focus-visible,[role=button]:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#mute{position:fixed;right:14px;bottom:14px;z-index:9;width:46px;height:46px;border:0;border-radius:50%;background:var(--paper);color:#6a0d2e;display:grid;place-items:center}
+#mute svg{width:21px}#mute .x{display:none}#mute[aria-pressed=true] .x{display:inline}#mute[aria-pressed=true] .w{display:none}
+
+#top{position:relative;min-height:100svh;overflow:hidden;background:var(--bg);display:grid;place-items:center}
+#sea{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+#cover{position:absolute;inset:0;z-index:2;transition:opacity .5s}
+#cover.gone{opacity:0;pointer-events:none}
+#cover h1{position:absolute;left:0;right:0;top:max(24px,4svh);text-align:center;font-size:clamp(42px,13vw,64px);padding:0 16px}
+#hint{position:absolute;left:0;right:0;top:calc(max(24px,4svh) + clamp(42px,13vw,64px) + 12px);text-align:center}
+#bottle{position:absolute;z-index:3;left:50%;top:28svh;height:72svh;transform:translateX(-50%);transition:transform .7s cubic-bezier(.6,-.2,.8,.5);touch-action:none;overflow:visible}
+#bottle.up{transform:translate(-50%,-140%)}#bottle.down{transform:translate(-50%,130%)}
+#cork,#shk{cursor:grab}#cork:active,#shk:active{cursor:grabbing}
+#shk{transform-origin:150px 640px}
+#cork.fly{transition:transform .8s cubic-bezier(.1,.7,.4,1)}
+#cork.back{transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+#arrow{animation:pull 1.5s ease-in-out infinite;pointer-events:none}
+@keyframes pull{50%{transform:translateY(-12px)}}
+#bub circle{animation:rise 1.1s linear infinite}@keyframes rise{to{transform:translateY(-420px)}}
+#pour{position:absolute;z-index:3;right:-40px;top:-60px;height:min(58svh,520px);overflow:visible;transform-origin:50% 50%;transform:translate(60%,-90%) rotate(-115deg);transition:transform .8s cubic-bezier(.3,.7,.3,1);visibility:hidden;pointer-events:none}
+#pour.in{visibility:visible;transform:translate(22%,-34%) rotate(-125deg)}
+/* il messaggio e' gia' li', dello stesso colore dello sfondo: lo rivela il vino che sale */
+#msg{position:relative;z-index:1;color:var(--bg);width:100%;max-width:900px;padding:16svh 26px 84px;pointer-events:none}
+#msg h1{font-size:clamp(54px,16vw,min(120px,15svh));margin-bottom:.35em}
+#msg p{font-size:clamp(21px,5.6vw,29px);line-height:1.35;max-width:24em;margin-bottom:.8em}
+#msg button{pointer-events:auto;margin-top:12px;background:var(--bg);color:var(--liq);opacity:0;visibility:hidden;transition:opacity .6s}
+#msg.done button{opacity:1;visibility:visible}
+@media(min-width:900px){
+  #cover h1{left:7vw;right:auto;top:32svh;text-align:left;font-size:clamp(80px,10vw,150px);max-width:5.5em;padding:0}
+  #hint{left:7.4vw;right:auto;top:calc(32svh + 2*clamp(80px,10vw,150px) + 26px);font-size:26px}
+  #bottle{left:74%;top:14svh;height:86svh}
+}
+</style>
+<button id="mute" aria-label="Disattiva i suoni" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="x" d="m16 9 6 6m0-6-6 6"/></svg></button>
+
+
+<main>
+<section id="top">
+  <canvas id="sea" aria-hidden="true"></canvas>
+  <div id="cover"><h1>Da stappare</h1><p id="hint" aria-live="polite">Gira il cavatappi</p></div>
+  <svg id="bottle" viewBox="0 0 300 640" role="group" aria-label="Una bottiglia di vino rosso con un cavatappi"><defs><g id="bot">
+        <path fill="#14402f" d="M118 170h64v22h-5v96c0 40 73 52 73 122v300H50V410c0-70 73-82 73-122v-96h-5z"/>
+        <path fill="#2b6a4e" d="M134 200h11v92c0 44-73 62-73 122v296H62V412c0-66 72-76 72-124z"/>
+        <path fill="#d8342b" d="M118 170h64v22h-5v62h-54v-62h-5z"/><path fill="#a81f22" d="M118 188h64v4h-64z"/>
+      </g>
+    </defs>
+ <g id="cork" tabindex="0" role="button" aria-label="Stappa la bottiglia"><rect x="20" y="-40" width="260" height="290" fill="transparent"/>
+  <g id="screw"><path d="M150 60v84" stroke="#6a0d2e" stroke-width="9"/><path d="M150 142c14 4 14 12 0 16s-14 12 0 16 14 12 0 16-14 12 0 16 8 10 0 26" fill="none" stroke="#6a0d2e" stroke-width="7" stroke-linecap="round"/><g id="hand"><rect x="62" y="38" width="176" height="34" rx="17" fill="#6a0d2e"/><rect x="76" y="45" width="112" height="7" rx="3.5" fill="#a02a54"/></g></g>
+  <rect x="128" y="164" width="44" height="86" rx="5" fill="#c98a4b"/><path d="M137 182h9m8 16h10m-22 14h8m6 18h8" stroke="#8d5524" stroke-width="4" stroke-linecap="round"/></g>
+ <g id="arrow" fill="none" stroke="#6a0d2e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path id="ar1" d="M212 96c30 8 44 24 22 34-30 14-130 14-166 2m14-20-16 19 21 13"/><path id="ar2" style="display:none" d="M272 118V56m-17 18 17-19 17 19"/></g>
+ <use href="#bot"/>
+ <g text-anchor="middle" fill="#6a0d2e"><path fill="#fff3d6" d="M50 432h200v180H50z"/><path fill="#d8342b" d="M50 432h200v12H50zM50 600h200v12H50z"/><path fill="#d8342b" d="m150 456 5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z"/><text x="150" y="540" font-family="Limelight" font-size="46">Andrea</text><text x="150" y="574" font-family="Josefin Sans" font-size="20">Natale 2026</text></g></svg>
+  <svg id="pour" viewBox="0 130 300 600" aria-hidden="true"><use href="#bot"/><path fill="#fff3d6" d="M50 432h200v180H50z"/><circle id="mouth" cx="150" cy="170" r="1" fill="none"/></svg>
+  <div id="msg" aria-hidden="true">
+    <h1>Buon Natale, Andrea</h1>
+    <p>Un buon vino ha bisogno di tempo, e di qualcuno che se ne prenda cura. Vale anche per un'azienda.</p><p>Grazie per quest'anno di lavoro insieme, da tutti noi.</p>
+    <button class="go" id="open">Vai al cesto</button>
+  </div>
+</section>
+
+<style>
+#basket{background:var(--bk);color:var(--bki);padding:64px 20px 72px;text-align:center}
+#basket h2{font-size:clamp(38px,10.5vw,80px);margin-bottom:.3em}
+#say{min-height:2.9em;max-width:27em;margin:0 auto;font-size:clamp(20px,5.2vw,25px);line-height:1.35}
+#bsvg{display:block;width:100%;max-width:min(760px,74svh);margin:10px auto 0;overflow:visible}
+.b{transform:translateY(270px);transition:transform .8s cubic-bezier(.3,1.35,.5,1);cursor:pointer}
+.un .b{transform:none}.un .b.on{transform:translateY(-52px)}
+.b:nth-of-type(2){transition-delay:.12s}.b:nth-of-type(3){transition-delay:.24s}.un.set .b{transition-delay:0s}
+.b.no>g{animation:no .45s}@keyframes no{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.c{cursor:grab;transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .2s}.c:active{cursor:grabbing}
+#bsvg:not(.un) .c{transform:translateY(-120px) scale(.2)!important;opacity:0;pointer-events:none}
+.c{transform-box:fill-box;transform-origin:50% 100%}
+.c.drag{transition:none}.c.sel>g{animation:hop .7s ease-in-out infinite}@keyframes hop{50%{transform:translateY(-12px)}}
+.ok{opacity:0;transform:scale(0);transform-box:fill-box;transform-origin:center;transition:.4s cubic-bezier(.3,1.8,.5,1)}.c.on .ok{opacity:1;transform:none}
+#bow{cursor:pointer;transform-box:fill-box;transform-origin:50% 20%;animation:wig 2.2s ease-in-out infinite;transition:transform .7s cubic-bezier(.5,0,.8,.5),opacity .5s .25s}
+@keyframes wig{0%,60%,100%{rotate:0deg}70%,90%{rotate:-6deg}80%{rotate:6deg}}
+.un #bow{transform:translateY(220px) rotate(50deg);opacity:0;pointer-events:none;animation:none}
+#drink{background:var(--bki);color:var(--bk);margin-top:24px;visibility:hidden;opacity:0;transition:opacity .5s}#drink.on{visibility:visible;opacity:1}
+</style>
+<section id="basket" class="after">
+  <h2>C'è un cesto da aprire</h2>
+  <p id="say" aria-live="polite">Tira il fiocco.</p>
+  <svg id="bsvg" viewBox="0 0 600 560" role="group" aria-label="Un cesto di vimini chiuso da un fiocco rosso">
+    <defs><pattern id="wk" width="44" height="28" patternUnits="userSpaceOnUse"><path fill="#b4702f" d="M0 0h44v28H0z"/><path fill="#d79a4e" d="M2 2h18v10H2zM24 16h18v10H24z"/><path fill="#8a4f1d" d="M20 0h4v28h-4zM0 12h20v4H0zM24 12h20v4H24zM42 0h2v28h-2z"/></pattern></defs>
+    <defs><clipPath id="cl"><path d="M-50-150h700v660H-50z"/></clipPath></defs>
+    <path d="M112 330C112 40 488 40 488 330" fill="none" stroke="#8a4f1d" stroke-width="24"/><path d="M112 330C112 40 488 40 488 330" fill="none" stroke="#d79a4e" stroke-width="9" stroke-dasharray="20 13"/>
+    
+    <g clip-path="url(#cl)">
+    <g class="b" id="b0" data-i="0" role="button" tabindex="-1" aria-label="Vino bianco giovane"><g><path fill="#b9c65a" d="M186 120h26v90c0 24 24 26 24 60v170h-74V270c0-34 24-36 24-60z"/><path fill="#dfe79a" d="M192 126h6v88c0 26-22 28-22 58v160h-6V272c0-34 22-34 22-60z"/><path fill="#fff3d6" d="M162 284h74v52h-74z"/><path fill="#6a0d2e" d="M186 114h26v34h-26z"/></g></g>
+    <g class="b" id="b1" data-i="1" role="button" tabindex="-1" aria-label="Vino rosso strutturato"><g><path fill="#14402f" d="M286 84h30v96c0 26 28 30 28 66v190h-86V246c0-36 28-40 28-66z"/><path fill="#2b6a4e" d="M292 90h7v92c0 28-26 32-26 66v180h-8V248c0-38 27-38 27-66z"/><path fill="#fff3d6" d="M258 258h86v64h-86z"/><path fill="#d8342b" d="M286 78h30v42h-30z"/><circle cx="301" cy="290" r="15" fill="#d8342b"/></g></g>
+    <g class="b" id="b2" data-i="2" role="button" tabindex="-1" aria-label="Vino dolce passito"><g><path fill="#e08a1e" d="M386 146h22v72c0 22 20 26 20 56v160h-62V274c0-30 20-34 20-56z"/><path fill="#f7bb55" d="M391 150h5v70c0 24-18 28-18 56v150h-5V276c0-30 18-32 18-56z"/><path fill="#fff3d6" d="M366 290h62v40h-62z"/><path fill="#14402f" d="M386 140h22v28h-22z"/></g></g>
+    </g>
+    <path fill="url(#wk)" d="M88 348h424l-38 172H126z"/><rect x="76" y="328" width="448" height="30" rx="15" fill="#8a4f1d"/><path d="M92 343h416" stroke="#d79a4e" stroke-width="10" stroke-dasharray="24 12" stroke-linecap="round"/>
+    
+    <path fill="var(--line)" d="M20 540h560v10H20z"/>
+    <g id="bow" role="button" tabindex="0" aria-label="Sciogli il fiocco"><rect x="190" y="300" width="220" height="160" fill="transparent"/><path fill="#d8342b" d="M300 352c-30-34-86-34-82-4 3 24 52 20 82 4 30 16 79 20 82-4 4-30-52-30-82 4z"/><path fill="#a81f22" d="m292 354-30 66 22-8 12 18 6-74zM308 354l30 66-22-8-12 18-6-74z"/><circle cx="300" cy="352" r="13" fill="#a81f22"/>
+    </g>
+    <g class="c" data-i="0" role="button" tabindex="-1" aria-label="Formaggio fresco"><g><path fill="#fffdf4" d="M26 466v52c0 14 34 24 76 24s76-10 76-24v-52z"/><ellipse cx="102" cy="466" rx="76" ry="24" fill="#fff"/><path fill="#d5dfd0" d="M26 490v10c0 14 34 24 76 24s76-10 76-24v-10c0 14-34 24-76 24s-76-10-76-24z"/><path fill="#3f8f5f" d="M72 466c14-22 40-22 54-6-14 16-38 18-54 6z"/></g><g class="ok"><circle cx="102" cy="436" r="19" fill="#14402f"/><path d="m93 436 7 7 12-13" fill="none" stroke="#fff" stroke-width="5"/></g></g>
+    <g class="c" data-i="1" role="button" tabindex="-1" aria-label="Formaggio stagionato"><g><path fill="#f2b632" d="M208 478 390 440v102H208z"/><path fill="#ffdc7a" d="m208 478 104-52c34-8 62 0 78 14z"/><path fill="#a8641c" d="M376 443l14-3v102h-14z"/><path d="M234 500l8 4m24-14 9 3m30 18 8-4m-46 18 9 2m34-46 8 4m18 22 7-3m-94 24 8-3m66-2 9 3" stroke="#c98412" stroke-width="5" stroke-linecap="round"/></g><g class="ok"><circle cx="246" cy="446" r="19" fill="#14402f"/><path d="m237 446 7 7 12-13" fill="none" stroke="#fff" stroke-width="5"/></g></g>
+    <g class="c" data-i="2" role="button" tabindex="-1" aria-label="Formaggio erborinato"><g><path fill="#fdf3d8" d="M418 486 574 458v84H418z"/><path fill="#fffbee" d="m418 486 88-46c30-6 54 2 68 18z"/><path fill="#d9b98a" d="M563 460l11-2v84h-11z"/><g fill="#3c6f86"><ellipse cx="452" cy="506" rx="9" ry="5"/><ellipse cx="482" cy="522" rx="12" ry="6"/><ellipse cx="508" cy="496" rx="11" ry="6"/><ellipse cx="540" cy="514" rx="10" ry="7"/><ellipse cx="534" cy="482" rx="7" ry="4"/><ellipse cx="450" cy="529" rx="6" ry="4"/><ellipse cx="500" cy="460" rx="10" ry="4"/></g></g><g class="ok"><circle cx="452" cy="448" r="19" fill="#14402f"/><path d="m443 448 7 7 12-13" fill="none" stroke="#fff" stroke-width="5"/></g></g>
+  </svg>
+  <button class="go" id="drink">E adesso si brinda</button>
+</section>
+
+<style>
+#toast{background:var(--bg);padding:44px 16px 36px;text-align:center;overflow:hidden}
+#toast h2{font-size:clamp(32px,8.6vw,64px);margin-bottom:.3em}
+#gls{display:block;width:100%;max-width:calc((100svh - 230px)*var(--ar,.68));margin:12px auto 0;overflow:visible}
+#gls text{font:400 34px Limelight,serif;fill:var(--ink);text-anchor:middle}
+#tsay{min-height:2.9em}#me.drag text,#me.trip text{opacity:0}
+.o{cursor:pointer}.o text{opacity:0;transform:translateY(-16px);transition:.4s cubic-bezier(.3,1.6,.5,1)}.o.on text{opacity:1;transform:none}
+.t{transform-origin:0 378px}.hit>.t,.hit .t{animation:tilt .5s}@keyframes tilt{30%{transform:rotate(var(--r,8deg))}65%{transform:rotate(calc(var(--r,8deg)*-.35))}}
+.sp{opacity:0}.hit .sp{animation:sp .5s}@keyframes sp{0%{opacity:1;transform:scale(.4)}60%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+#me{cursor:grab;transition:transform .45s cubic-bezier(.3,1.3,.5,1)}#me.drag{transition:none;cursor:grabbing}#me.trip{transition:transform .28s ease-in}
+#fin{position:relative;background:var(--liq);color:var(--bg);padding:20svh 22px 64px;min-height:100svh;text-align:center;overflow:hidden;display:grid;align-content:center;justify-items:center}
+.lock #fin,#fin.hide{display:none}
+#fin h2{font-size:clamp(50px,15vw,120px);max-width:7em}
+#fin p{font-size:clamp(22px,6vw,32px);line-height:1.35;margin:1.2em 0 2em;max-width:17em}
+#fin i{position:absolute;top:-30px;width:var(--s);height:var(--s);background:var(--c);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:fall var(--d) linear var(--w) infinite}
+@keyframes fall{to{transform:translate(var(--x),115vh) rotate(400deg)}}
+@media (prefers-reduced-motion:reduce){#fin i{display:none}}
+#fin>*:not(i){position:relative;z-index:1}
+</style>
+<section id="toast" class="after">
+  <h2>Sei bicchieri per te</h2>
+  <p id="tsay" aria-live="polite">Prendi il tuo e fallo tintinnare con gli altri: scopri di chi sono.</p>
+  <svg id="gls" viewBox="0 0 600 880" role="group" aria-label="Sei bicchieri e il tuo"><defs><g id="g"><path fill="#fff3d6" d="M-62 40h124c10 90-8 158-54 166v150h38c14 0 18 14 18 22h-128c0-8 4-22 18-22h38V206c-46-8-64-76-54-166z"/><path fill="#6a0d2e" d="M-58 104h116c-2 52-22 90-58 90s-56-38-58-90z"/><ellipse cy="104" rx="58" ry="9" fill="#a02a54"/><path d="M-46 56c-3 24-3 34-2 44" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none"/></g></defs></svg>
+  <button class="txt" id="all">Brinda con tutti</button>
+</section>
+<section id="fin" class="hide">
+  <h2>Buone feste e felice 2027</h2>
+  <p>Manuel, Michelle, Thomas, Giorgia, Carlotta e Luca</p>
+  <button class="txt" id="again">Ricomincia da capo</button>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id), CHI = document.documentElement.dataset.chi;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const LIQ = css('--liq'), LIQ2 = css('--liq2');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+const buzz = n => { try { navigator.vibrate?.(n); } catch (e) {} };
+const go = id => $(id).scrollIntoView({behavior: reduce ? 'auto' : 'smooth'});
+const key = (el, f) => el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); f(); } });
+const hold = el => el.addEventListener('touchstart', e => e.preventDefault(), {passive: false});  /* trascinare senza far scorrere la pagina */
+
+/* ---------- suoni, tutti sintetizzati ---------- */
+let ac = null, out = null, muted = false, nb = null;
+function A(){
+  try {
+    if (!ac){ ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.connect(ac.destination); out.gain.value = muted ? 0 : 1;
+      nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1; }
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) { ac = null; }
+}
+function tone(f, at, dur, vol, o = {}){ if (!ac) return; const t = ac.currentTime + at, s = ac.createOscillator(), g = ac.createGain();
+  s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + (o.atk || .005)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(g).connect(out); s.start(t); s.stop(t + dur + .05); }
+function noise(at, dur, vol, freq, q){ if (!ac) return; const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = nb; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f).connect(g).connect(out); s.start(t, Math.random()*.5); s.stop(t + dur + .05); }
+const squeak = p => tone(500 + p*500 + Math.random()*120, 0, .06, .035, {type: 'triangle', to: 420 + p*600});
+const pop = () => { tone(190, 0, .16, .7, {to: 620}); noise(0, .07, .8, 1100, .8); noise(.05, .5, .06, 5000, .7); };
+const glug = () => { const f = 170 + Math.random()*90; tone(f, 0, .13, .22, {to: f*1.9}); noise(0, .16, .05, 900, 1); };
+const clink = () => { [2093, 3322, 4710, 6271].forEach((f, i) => { tone(f, 0, 1.8 - i*.3, .11/(i + 1)); tone(f*1.012, .012, 1.5 - i*.3, .07/(i + 1)); }); };
+/* "Astro del ciel" suonata sui bicchieri */
+function harp(){
+  const N = {C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880, B: 987.77, c: 1046.5, d: 1174.66, e: 1318.51, f: 1396.91};
+  const m = 'G1.5 A.5 G1 E3 G1.5 A.5 G1 E3 d2 d1 B3 c2 c1 G3 A2 A1 c1.5 B.5 A1 G1.5 A.5 G1 E3 A2 A1 c1.5 B.5 A1 G1.5 A.5 G1 E3 d2 d1 f1.5 d.5 B1 c3 e3 c1.5 G.5 E1 G1.5 F.5 D1 C5'.split(' ');
+  let t = .9; const q = .46;
+  for (const n of m){ const f = N[n[0]], d = +n.slice(1)*q; tone(f, t, d + .9, .085, {atk: .05}); tone(f*2.003, t, d + .3, .02, {atk: .08}); tone(f/2, t, d + .7, .03, {atk: .06}); t += d; }
+  return t;
+}
+$('mute').onclick = () => { muted = !muted; A(); if (out) out.gain.value = muted ? 0 : 1; $('mute').setAttribute('aria-pressed', muted); $('mute').setAttribute('aria-label', muted ? 'Attiva i suoni' : 'Disattiva i suoni'); };
+
+
+const fizz = () => noise(0, .25, .05, 6500, .6);
+
+/* ---------- il vino: superficie a molle ---------- */
+const cv = $('sea'), cx = cv.getContext('2d'), top = $('top');
+let W = 0, H = 0, h = [], v = [], level = 0, slope = 0, tilt = 0, drops = [], stream = null, visible = true, last = 0, clock = 0, acc = 0;
+const STEP = 9, bubs = Array.from({length: CHI === 'silvio' ? 26 : 0}, () => ({x: Math.random(), y: Math.random(), r: Math.random()*11 + 4, s: Math.random()*.0016 + .0007}));
+function size(){ const d = Math.min(devicePixelRatio || 1, 2), r = top.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W*d; cv.height = H*d; cx.setTransform(d, 0, 0, d, 0, 0);
+  const n = Math.ceil(W/STEP) + 2; if (h.length !== n){ h = Array(n).fill(0); v = Array(n).fill(0); } if (reduce) draw(); }
+const surf = () => H*(1 - level);
+function poke(x, f){ const i = Math.round(x/STEP); for (let k = -4; k <= 4; k++) if (v[i + k] !== undefined) v[i + k] += f*Math.cos(k/4*1.57); }
+function splash(x, y, n, up, c){ for (let i = 0; i < n; i++) drops.push({x, y, vx: (Math.random() - .5)*up*.9, vy: -Math.random()*up, r: Math.random()*5 + 2, c: c || LIQ}); }
+function sim(){
+  for (let i = 0; i < h.length; i++){ const l = h[i - 1] ?? h[i], r = h[i + 1] ?? h[i]; v[i] += (l + r - 2*h[i])*.22 - h[i]*.006; v[i] *= .985; }
+  for (let i = 0; i < h.length; i++) h[i] += v[i];
+  slope += (tilt - slope)*.05;
+  for (const p of drops){ p.vy += .5; p.x += p.vx; p.y += p.vy; }
+  drops = drops.filter(p => p.y < H + 20 && !(p.vy > 0 && level > .02 && p.y > surf() + 10));
+  for (const b of bubs){ b.y -= b.s; if (H*b.y < surf() + 6){ if (level > .5) poke(b.x*W, -.8); b.y = 1.03; b.x = Math.random(); } }
+}
+const yAt = (i, k) => surf() + h[i]*k + (i*STEP - W/2)*slope + Math.sin(i*.09 + clock*1.3*k)*5 + Math.sin(i*.037 - clock*.9)*4;
+function body(col, k, dy){ cx.fillStyle = col; cx.beginPath(); cx.moveTo(-10, H + 10); for (let i = 0; i < h.length; i++) cx.lineTo(i*STEP, yAt(i, k) + dy); cx.lineTo(W + 10, H + 10); cx.fill(); }
+const dot = (x, y, r) => { cx.beginPath(); cx.arc(x, y, r, 0, 6.3); cx.fill(); };
+function draw(){
+  cx.clearRect(0, 0, W, H);
+  if (stream){ const m = $('mouth').getBoundingClientRect(), t = top.getBoundingClientRect(), x = m.left - t.left, y = m.top - t.top, end = Math.min(surf() + 14, stream.y), X = stream.x = x - 34;
+    const w = Math.sin(clock*22)*1.5; cx.fillStyle = LIQ; cx.beginPath(); cx.moveTo(x - 9, y - 6); cx.quadraticCurveTo(X - 8 + w, y + 30, X - 7 + w, end); cx.lineTo(X + 6 + w, end); cx.quadraticCurveTo(X + 10 + w, y + 40, x + 9, y + 8); cx.fill(); }
+  if (level > 0){ body(LIQ2, -.6, -9); body(LIQ, 1, 0); cx.fillStyle = LIQ2; for (const b of bubs) if (H*b.y > surf() + 16) dot(b.x*W + Math.sin(clock*2 + b.r)*4, b.y*H, b.r); }
+  for (const p of drops){ cx.fillStyle = p.c; dot(p.x, p.y, p.r); }
+}
+function loop(ts){ requestAnimationFrame(loop); if (!visible){ last = ts; return; }
+  const dt = Math.min(50, ts - last); last = ts; clock += dt/1000; acc += dt; while (acc > 16){ sim(); acc -= 16.6; } draw(); }
+new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(top);
+addEventListener('resize', size); size(); if (!reduce) requestAnimationFrame(loop);
+/* il vino risponde al dito e, dove il telefono lo consente senza chiedere, all'inclinazione */
+let px = null;
+top.addEventListener('pointermove', e => { if (level < .5) return; const y = e.clientY - top.getBoundingClientRect().top; if (px !== null && Math.abs(y - surf()) < 130) poke(e.clientX, Math.max(-3, Math.min(3, (e.clientX - px)*.12))); px = e.clientX; });
+top.addEventListener('pointerdown', e => { if (level < .5 || e.target.closest('button')) return; const y = e.clientY - top.getBoundingClientRect().top;
+  const b = bubs.find(b => Math.hypot(b.x*W - e.clientX, b.y*H - y) < b.r + 18);
+  if (b){ splash(b.x*W, b.y*H, 6, 6, LIQ2); b.y = 1.03; tone(900 + Math.random()*900, 0, .12, .12, {to: 2400}); return; }
+  poke(e.clientX, 9); splash(e.clientX, surf(), 9, 9); glug(); });
+if (window.DeviceOrientationEvent && !DeviceOrientationEvent.requestPermission) addEventListener('deviceorientation', e => { if (e.gamma !== null) tilt = -Math.max(-25, Math.min(25, e.gamma))/25*.16; });
+
+/* ---------- aprire la bottiglia ---------- */
+const cork = $('cork'), hint = $('hint'); let opened = false, busy = false;
+cork.style.transformOrigin = '150px 150px';
+const setCork = (y, r = 0, x = 0) => cork.style.transform = `translate(${x}px,${-y}px) rotate(${r}deg)`;
+/* fa salire il livello in D ms; step(k, now) anima il getto */
+const fill = (D, step) => new Promise(done => { const t0 = performance.now(), tick = now => { const k = (now - t0)/D; if (k >= 1){ level = .9; return done(); }
+  if (k > .06){ const q = (k - .06)/.94; level = .9*(q*q*(3 - 2*q)*.6 + q*.4); } step(k, now); requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+function full(){ level = .9; $('msg').classList.add('done'); $('msg').removeAttribute('aria-hidden'); $('bottle').style.display = 'none'; document.documentElement.classList.remove('lock'); size(); if (reduce) draw(); }
+function burst(){ opened = true; pop(); buzz(40); const c = cork.getBoundingClientRect(), t = top.getBoundingClientRect(); if (!reduce) splash(c.left + c.width/2, c.bottom - t.top - 10, 34, 17);
+  cork.classList.remove('back'); cork.classList.add('fly'); setCork(900, 260, -120); $('cover').classList.add('gone'); }
+
+if (CHI === 'andrea'){
+  const MAX = 92; let tw = 0, ang = 0, from = null, prev = null, moved = 0, pull = 0, lastSq = 0;
+  const showScrew = () => { $('screw').style.transform = `translateY(${-70*(1 - tw)}px)`; $('hand').style.transform = `scaleX(${tw >= 1 ? 1 : (Math.abs(Math.cos(ang))*.78 + .22)})`; };
+  $('hand').style.transformOrigin = '150px 55px'; showScrew();
+  const twist = d => { tw = Math.min(1, tw + d/620); ang += d*.028; showScrew(); if (Math.abs(ang - lastSq) > 1.2){ lastSq = ang; noise(0, .05, .12, 700 + tw*500, 3); }
+    if (tw >= 1){ hint.textContent = 'Ora tira su'; hint.style.opacity = 1; $('ar1').style.display = 'none'; $('ar2').style.display = ''; $('arrow').style.display = ''; tone(180, 0, .1, .2); buzz(15); lastSq = 0; } };
+  const lift = y => { pull = Math.max(0, Math.min(MAX, y)); setCork(pull, Math.sin(pull*.6)*2.2); if (Math.abs(pull - lastSq) > 6){ lastSq = pull; squeak(pull/MAX); } if (pull >= MAX) uncork(); };
+  hold(cork);
+  cork.addEventListener('pointerdown', e => { if (opened || busy) return; A(); from = e.clientY; prev = [e.clientX, e.clientY]; moved = 0; cork.classList.remove('back'); cork.setPointerCapture(e.pointerId); $('arrow').style.display = 'none'; });
+  cork.addEventListener('pointermove', e => { if (from === null || opened) return; const d = Math.hypot(e.clientX - prev[0], e.clientY - prev[1]); prev = [e.clientX, e.clientY]; moved += d;
+    if (tw < 1){ twist(d); if (tw >= 1) from = e.clientY; return; }
+    hint.style.opacity = 0; $('arrow').style.display = 'none'; lift((from - e.clientY)*640/$('bottle').getBoundingClientRect().height*.75); });
+  const letGo = () => { if (from === null || opened) return; from = null; if (moved < 6) return auto(); $('arrow').style.display = ''; hint.style.opacity = 1; if (tw >= 1){ cork.classList.add('back'); pull = 0; setCork(0); } };
+  cork.addEventListener('pointerup', letGo); cork.addEventListener('pointercancel', letGo);
+  /* un tocco fa da solo il passaggio in corso */
+  const auto = async () => { if (opened || busy) return; busy = true; $('arrow').style.display = 'none';
+    if (tw < 1){ while (tw < 1){ twist(14); await sleep(18); } busy = false; return; }
+    hint.style.opacity = 0; for (let p = 0; p <= MAX && !opened; p += 4){ lift(p); await sleep(26); } };
+  key(cork, () => { A(); auto(); });
+  const uncork = async () => { if (opened) return; burst();
+    await sleep(750); $('bottle').classList.add('up'); await sleep(650); $('bottle').style.visibility = 'hidden';
+    if (reduce) return full();
+    $('pour').classList.add('in'); await sleep(800); stream = {y: 0, x: W/2}; let g = 0;
+    await fill(6200, (k, now) => { if (!stream) return; stream.y += 34;
+      if (k > .06){ poke(stream.x, Math.random()*2.6 - .6); if (Math.random() < .35) splash(stream.x, surf(), 2, 9); }
+      if (now - g > 190 + Math.random()*120){ g = now; glug(); }
+      if (k > .74){ stream = null; $('pour').classList.remove('in'); poke(W*.6, 14); } });
+    full(); };
+} else {
+  const shk = $('shk'); let P = 0, prev = null, moved = 0, rot = 0, off = 0, said = 0, lastF = 0;
+  $('bub').innerHTML = Array.from({length: 46}, () => `<circle cx="${50 + Math.random()*200}" cy="${660 + Math.random()*60}" r="${3 + Math.random()*7}" style="animation-delay:${(-Math.random()*1.1).toFixed(2)}s;animation-duration:${(.7 + Math.random()*.9).toFixed(2)}s"/>`).join('');
+  const show = () => { $('bub').style.opacity = Math.min(1, P*1.4); shk.style.transform = `translate(${off}px,0) rotate(${rot}deg)`; if (!opened) setCork(P*20 + Math.random()*P*4, (Math.random() - .5)*P*12); };
+  const add = d => { if (opened) return; P = Math.min(1, P + d); const n = P > .72 ? 2 : P > .3 ? 1 : 0; if (n > said){ said = n; hint.textContent = ['', 'Ancora, più forte', 'Sta per saltare'][n]; }
+    const t = performance.now(); if (t - lastF > 110){ lastF = t; fizz(); if (P > .3) tone(140 + P*260, 0, .06, .05, {type: 'triangle'}); buzz(8); } if (P >= 1) blow(); };
+  hold(shk); show();
+  shk.addEventListener('pointerdown', e => { if (opened) return; A(); prev = [e.clientX, e.clientY]; moved = 0; shk.setPointerCapture(e.pointerId); });
+  shk.addEventListener('pointermove', e => { if (!prev || opened) return; const dx = e.clientX - prev[0], d = Math.hypot(dx, e.clientY - prev[1]); prev = [e.clientX, e.clientY]; moved += d; off = Math.max(-50, Math.min(50, off + dx*.6)); rot = Math.max(-9, Math.min(9, rot + dx*.12)); add(d/1900); show(); });
+  const letGo = () => { if (!prev) return; prev = null; if (moved < 6) nudge(); };
+  shk.addEventListener('pointerup', letGo); shk.addEventListener('pointercancel', letGo);
+  /* un tocco vale una scossa: ne bastano quattro */
+  const nudge = async () => { if (busy || opened) return; busy = true; for (let i = 0; i < 12 && !opened; i++){ rot = Math.sin(i*1.6)*7; add(.023); show(); await sleep(34); } busy = false; };
+  key(shk, () => { A(); nudge(); });
+  if (window.DeviceMotionEvent && !DeviceMotionEvent.requestPermission) addEventListener('devicemotion', e => { const a = e.acceleration; if (!a || opened) return; const m = Math.hypot(a.x || 0, a.y || 0, a.z || 0); if (m > 9){ rot = Math.max(-9, Math.min(9, (a.x || 0)*.6)); add(m/1400); show(); } });
+  if (!reduce) (function calm(){ if (opened) return; if (!prev){ rot *= .86; off *= .86; if (!busy) P = Math.max(0, P - .0006); } show(); requestAnimationFrame(calm); })();
+  const blow = async () => { if (opened) return; prev = null; burst(); rot = off = 0; shk.style.transition = 'transform .3s'; show();
+    if (reduce) return full();
+    let g = 0; await fill(5600, (k, now) => { const m = $('mouth').getBoundingClientRect(), t = top.getBoundingClientRect(), pw = Math.max(0, 1 - k*1.35);
+      if (pw > 0) for (let i = 0; i < 5; i++) drops.push({x: m.left - t.left, y: m.top - t.top, vx: (Math.random() - .5)*(7 + pw*5), vy: -(8 + Math.random()*13)*(.45 + pw*.6), r: Math.random()*7 + 2, c: [LIQ, LIQ2, '#fff3d6'][i % 3]});
+      if (Math.random() < .4) poke(Math.random()*W, Math.random()*3 - 1.2); if (now - g > 120 && pw > 0){ g = now; noise(0, .3, .1*pw + .02, 4200, .5); }
+      if (k > .55) $('bottle').classList.add('down'); });
+    full(); };
+}
+$('open').onclick = () => go('basket');
+
+/* ---------- cesto: sciogli il fiocco, poi abbina ---------- */
+const bs = $('bsvg'), say = $('say'), cs = [...document.querySelectorAll('.c')], bt = [...document.querySelectorAll('.b')];
+const good = ['Fresco con un bianco giovane: leggero con leggero.', 'Stagionato con un rosso strutturato. E senza fretta.', 'Erborinato con un vino dolce: il contrasto è il bello.'];
+const bad = ['Troppo, per un formaggio così delicato.', 'Qui serve un vino con più struttura.', 'Per questo ci vuole qualcosa di dolce.'];
+let sel = null, won = 0;
+const untie = async () => { if (bs.classList.contains('un')) return; A(); noise(0, .35, .14, 2600, .6); bs.classList.add('un'); bs.setAttribute('aria-label', 'Il cesto aperto: tre bottiglie e tre formaggi'); [523, 659, 784, 1046].forEach((f, i) => tone(f, .15 + i*.1, .7, .1));
+  [...cs, ...bt].forEach(x => x.tabIndex = 0); say.textContent = 'Trascina ogni formaggio sul suo vino.'; await sleep(1100); bs.classList.add('set'); };
+{ const bow = $('bow'); let y = null; hold(bow); bow.addEventListener('pointerdown', e => { y = e.clientY; bow.setPointerCapture(e.pointerId); }); bow.addEventListener('pointerup', () => { if (y !== null) untie(); y = null; });
+  bow.addEventListener('pointermove', e => { if (y !== null && Math.abs(e.clientY - y) > 26) untie(); }); key(bow, untie); }
+const pick = c => { cs.forEach(x => x.classList.toggle('sel', x === c)); sel = c; };
+function match(c, i){ const n = +c.dataset.i, b = bt[i]; pick(null);
+  if (n !== i){ say.textContent = bad[n]; b.classList.remove('no'); void b.getBoundingClientRect(); b.classList.add('no'); tone(196, 0, .16, .16, {type: 'triangle'}); tone(165, .14, .22, .16, {type: 'triangle'}); buzz([20, 40, 20]); return; }
+  c.classList.add('on'); b.classList.add('on'); say.textContent = good[n]; [784, 988, 1175].forEach((f, k) => tone(f, k*.08, .7, .11)); buzz(20);
+  if (++won === 3) setTimeout(() => { say.textContent = 'Tre su tre: palato da intenditore.'; $('drink').classList.add('on'); [523, 659, 784, 1046, 1318].forEach((f, k) => tone(f, k*.09, 1, .1)); }, reduce ? 0 : 2200); }
+cs.forEach(c => { let s = null, mv = 0; hold(c);
+  c.addEventListener('pointerdown', e => { if (c.classList.contains('on')) return; A(); s = [e.clientX, e.clientY]; mv = 0; c.setPointerCapture(e.pointerId); c.classList.add('drag'); tone(330, 0, .08, .08); });
+  c.addEventListener('pointermove', e => { if (!s) return; const k = 600/bs.getBoundingClientRect().width, x = e.clientX - s[0], y = e.clientY - s[1]; mv = Math.max(mv, Math.hypot(x, y)); c.style.transform = `translate(${x*k}px,${y*k}px) scale(.82)`; });
+  const end = e => { if (!s) return; s = null; c.classList.remove('drag');
+    if (mv < 7){ c.style.transform = ''; pick(sel === c ? null : c); if (sel) say.textContent = 'Ora tocca il suo vino.'; return; }
+    const r = c.getBoundingClientRect(), X = r.left + r.width/2, Y = r.top + r.height/2; let best = -1, D = 1e9; bt.forEach((b, i) => { const q = b.getBoundingClientRect(), d = Math.abs(q.left + q.width/2 - X); if (d < D && Y > q.top - 50){ D = d; best = i; } });
+    const line = bs.getBoundingClientRect(), high = Y < line.top + line.height*.78; c.style.transform = ''; if (high && D < line.width*.16) match(c, best); };
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', () => { s = null; c.classList.remove('drag'); c.style.transform = ''; });
+  key(c, () => { if (!c.classList.contains('on')){ pick(c); say.textContent = 'Ora tocca il suo vino.'; } }); });
+bt.forEach((b, i) => { const f = () => { if (b.classList.contains('on')) return; A(); if (sel) match(sel, i); else say.textContent = 'Questo è un ' + b.getAttribute('aria-label').toLowerCase() + '.'; }; b.onclick = f; key(b, f); });
+$('drink').onclick = () => go('toast');
+
+/* ---------- brindisi: sei bicchieri, sei note ---------- */
+const nomi = ['Manuel', 'Michelle', 'Thomas', 'Giorgia', 'Carlotta', 'Luca'], note = [1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093], S = .62, wide = innerWidth >= 900, VW = wide ? 1200 : 600, home = wide ? [600, 330] : [300, 596];
+const at = i => wide ? [112 + i*195, 24] : [105 + (i % 3)*195, 24 + Math.floor(i/3)*286];
+if (wide){ $('gls').setAttribute('viewBox', '0 0 1200 616'); $('gls').style.setProperty('--ar', 1.95); }
+const spark = '<g class="sp" stroke="#d8342b" stroke-width="13" stroke-linecap="round"><path d="M0-26v-44M-52-10l-26-36M52-10l26-36"/></g>';
+$('gls').insertAdjacentHTML('beforeend', nomi.map((n, i) => { const [x, y] = at(i); return `<g transform="translate(${x} ${y})"><g class="o" data-i="${i}" role="button" tabindex="0" aria-label="Bicchiere ${i + 1} di 6"><g transform="scale(${S})"><rect x="-90" y="-20" width="180" height="410" fill="transparent"/><g class="t"><use href="#g"/></g>${spark}</g><text y="${378*S + 32}">${n}</text></g></g>`; }).join('')
+  + `<g id="me" role="img" aria-label="Il tuo bicchiere"><g transform="scale(.66)"><rect x="-110" y="-20" width="220" height="410" fill="transparent"/><g class="t"><use href="#g"/></g></g><text y="${378*.66 + 32}">Andrea</text></g>`);
+const me = $('me'), os = [...document.querySelectorAll('.o')];
+let pos = [...home], got = 0, touching = -1, tripping = false;
+const put = (x, y) => { pos = [x, y]; me.style.transform = `translate(${x}px,${y}px)`; }; put(...home);
+const flash = (el, r) => { el.classList.remove('hit'); el.style.setProperty('--r', r + 'deg'); void el.getBoundingClientRect(); el.classList.add('hit'); };
+function ding(i){ const o = os[i], f = note[i], side = pos[0] < at(i)[0] ? 1 : -1; [1, 2.76, 5.4].forEach((m, k) => { tone(f*m, 0, 1.9 - k*.5, .14/(k*2 + 1)); tone(f*m*1.006, .01, 1.6 - k*.5, .06/(k*2 + 1)); }); buzz(18);
+  flash(o, side*9); flash(me, -side*9);
+  if (!o.classList.contains('on')){ o.classList.add('on'); o.setAttribute('aria-label', 'Il bicchiere di ' + nomi[i]); got++; $('tsay').textContent = got < 6 ? 'Cin cin con ' + nomi[i] + '! ' + (6 - got === 1 ? 'Ne manca uno.' : 'Ne mancano ' + (6 - got) + '.') : 'Cin cin con tutti!'; if (got === 6) finale(); } }
+{ let s = null, k = 1; hold(me);
+  me.addEventListener('pointerdown', e => { if (tripping) return; A(); k = VW/$('gls').getBoundingClientRect().width; s = [e.clientX, e.clientY, ...pos]; me.setPointerCapture(e.pointerId); me.classList.add('drag'); });
+  me.addEventListener('pointermove', e => { if (!s) return; put(s[2] + (e.clientX - s[0])*k, s[3] + (e.clientY - s[1])*k);
+    const hit = os.findIndex((_, i) => { const [x, y] = at(i); return Math.abs(pos[0] - x) < 84 && Math.abs(pos[1] - y) < 105; }); if (hit !== touching){ touching = hit; if (hit >= 0) ding(hit); } });
+  const end = () => { s = null; touching = -1; me.classList.remove('drag'); put(...home); }; me.addEventListener('pointerup', end); me.addEventListener('pointercancel', end); }
+async function trip(i, back = true){ const [x, y] = at(i); me.classList.add('trip'); put(x + (at(i)[0] > VW*.7 ? -80 : 80), y + 14); await sleep(280); ding(i); await sleep(330); me.classList.remove('trip'); if (back) put(...home); }
+os.forEach((o, i) => { const f = async () => { if (tripping) return; A(); tripping = true; await trip(i); tripping = false; }; o.onclick = f; key(o, f); });
+$('all').onclick = async () => { if (tripping) return; A(); tripping = true; for (let i = 0; i < 6; i++) if (!os[i].classList.contains('on')) await trip(i, false); put(...home); tripping = false; };
+async function finale(){ const fin = $('fin'), cols = CHI === 'andrea' ? ['#a02a54', '#fff3d6', '#d8342b', '#a02a54'] : ['#ffe08a', '#fff3d6', '#d8342b', '#4fa070'];
+  fin.insertAdjacentHTML('afterbegin', Array.from({length: 34}, (_, i) => `<i style="left:${(Math.random()*100).toFixed(1)}%;--s:${(8 + Math.random()*16).toFixed(0)}px;--c:${cols[i % 4]};--d:${(6 + Math.random()*7).toFixed(1)}s;--w:${(-Math.random()*12).toFixed(1)}s;--x:${(Math.random()*120 - 60).toFixed(0)}px"></i>`).join(''));
+  $('all').classList.add('hide'); fin.classList.remove('hide'); await sleep(1700); harp(); go('fin'); }
+$('again').onclick = () => { scrollTo(0, 0); location.reload(); };
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+}
+</script>
+</body>
+</html>
